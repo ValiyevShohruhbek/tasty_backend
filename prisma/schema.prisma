@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Users {
+  id                 String   @id @default(uuid())
+  name               String?
+  email              String   @unique
+  password           String?
+  role               String   @default("user")
+  oauth_account_user Boolean  @default(false)
+  created_at         DateTime @default(now())
+  update_at          DateTime @updatedAt
+
+  oauth_acounts OauthAccounts[]
+  stars         Stars[]
+
+  @@map("users")
+}
+
+model OauthAccounts {
+  id          String @id @default(uuid())
+  user_id     String
+  provider    String
+  provider_id String
+
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  user Users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([provider, provider_id])
+  @@map("oauth_accounts")
+}
+
+model Foods {
+  id          String  @id @default(uuid())
+  title       String
+  price       Int
+  description String?
+  rating      Int?
+  is_discount Boolean @default(false)
+
+  discount  Discount?
+  stars     Stars[]
+  FoodImage FoodImage[]
+
+  @@map("foods")
+}
+
+model FoodImage {
+  id       String @id @default(uuid())
+  imageKey String
+  food_id  String @unique
+  food     Foods  @relation(fields: [food_id], references: [id], onDelete: Cascade)
+
+  @@map("food_image")
+}
+
+model Discount {
+  id             String @id @default(uuid())
+  discount_price Int?
+  foiz           Int
+  food_id        String @unique
+
+  food Foods @relation(fields: [food_id], references: [id])
+
+  @@map("discount")
+}
+
+model Stars {
+  id      String @id @default(uuid())
+  food_id String
+  user_id String
+
+  user Users @relation(fields: [user_id], references: [id])
+  food Foods @relation(fields: [food_id], references: [id], onDelete: Cascade)
+
+  @@unique([food_id, user_id])
+  @@map("stars")
+}
